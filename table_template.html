@@ -28,7 +28,7 @@
       padding: 20px;
     }
 
-    .container { max-width: 1280px; margin: 0 auto; }
+    .container { max-width: 1360px; margin: 0 auto; }
 
     /* Header */
     .header {
@@ -66,7 +66,7 @@
       position: relative;
       flex: 1;
       min-width: 280px;
-      max-width: 580px;
+      max-width: 620px;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -96,6 +96,59 @@
       white-space: nowrap;
     }
     .btn:hover { border-color: #64748b; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+
+    /* Column Visibility Popover */
+    .col-picker-wrap { position: relative; }
+    .col-popover {
+      display: none;
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 250px;
+      background: #0b1120;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 12px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
+      z-index: 35;
+    }
+    .col-popover.open { display: block; }
+    .col-popover-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .col-reset-link {
+      background: none;
+      border: none;
+      color: #93c5fd;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .col-reset-link:hover { text-decoration: underline; }
+    .col-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 4px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .col-option:hover { background: rgba(59, 130, 246, 0.1); }
+    .col-option input { accent-color: var(--accent); cursor: pointer; }
 
     /* Quick Filter Chips */
     .chips-row {
@@ -123,9 +176,7 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
-    .chip-btn:hover {
-      border-color: var(--accent);
-    }
+    .chip-btn:hover { border-color: var(--accent); }
     .chip-btn.active {
       background: rgba(59, 130, 246, 0.2);
       border-color: var(--accent);
@@ -249,7 +300,8 @@
       white-space: nowrap;
     }
     th:hover { color: var(--text-main); }
-    tbody tr:hover { background: rgba(15, 23, 42, 0.45); }
+    tbody tr { cursor: pointer; transition: background 0.12s ease; }
+    tbody tr:hover { background: rgba(59, 130, 246, 0.08); }
     tr:last-child td { border-bottom: none; }
 
     .num {
@@ -273,6 +325,74 @@
       padding: 28px 12px;
       color: var(--text-muted);
       font-size: 0.875rem;
+      cursor: default;
+    }
+
+    /* Detail Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 640px;
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 1px solid #475569;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .modal-header h2 { font-size: 1.15rem; font-weight: 700; }
+    .modal-subtitle { font-size: 0.82rem; color: var(--text-muted); margin-top: 2px; }
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .detail-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .detail-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .detail-value {
+      font-size: 0.88rem;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
     }
   </style>
 </head>
@@ -281,7 +401,7 @@
   <div class="header">
     <div>
       <h1>Sensor Details Directory</h1>
-      <p>Standalone offline catalog &bull; Supports boolean search (<code>AND</code> / <code>OR</code>) across all columns</p>
+      <p>Standalone offline catalog &bull; Click any row for full metadata &bull; Toggle extra columns on demand</p>
     </div>
     <div class="meta-group">
       <span class="count-badge" id="result-count">0 of 0 sensors</span>
@@ -309,14 +429,26 @@
               <li><code>pump AND (primary OR safety)</code> &mdash; group conditions with parentheses.</li>
             </ul>
             <div class="tooltip-note">
-              Multiple words without an operator default to <code>AND</code>. Searches Number, Title, Table, and System.
+              Multiple words without an operator default to <code>AND</code>. Searches across all sensor fields.
             </div>
           </div>
         </div>
         <button type="button" class="btn" id="btn-clear">Clear</button>
       </div>
+
       <div class="meta-group">
-        <span>Click column headers to sort</span>
+        <div class="col-picker-wrap">
+          <button type="button" class="btn" id="btn-col-picker">
+            Columns (<span id="visible-col-count">0</span>/<span id="total-col-count">0</span>)
+          </button>
+          <div class="col-popover" id="col-popover">
+            <div class="col-popover-header">
+              <span>Show / Hide Columns</span>
+              <button type="button" class="col-reset-link" id="btn-reset-cols">Reset default</button>
+            </div>
+            <div id="col-options-list"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -329,12 +461,7 @@
     <div class="table-wrap">
       <table>
         <thead>
-          <tr>
-            <th data-col="number">Number &#8597;</th>
-            <th data-col="title">Title &#8597;</th>
-            <th data-col="table">Table &#8597;</th>
-            <th data-col="system">System &#8597;</th>
-          </tr>
+          <tr id="table-head-row"></tr>
         </thead>
         <tbody id="sensor-tbody"></tbody>
       </table>
@@ -342,8 +469,41 @@
   </div>
 </div>
 
+<!-- Row Detail Modal -->
+<div class="modal-backdrop" id="detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div>
+        <h2 id="modal-title">Sensor Details</h2>
+        <div class="modal-subtitle" id="modal-subtitle"></div>
+      </div>
+      <button type="button" class="btn" id="btn-close-modal">&#10005;</button>
+    </div>
+    <div class="modal-grid" id="modal-fields"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn" id="btn-copy-json">Copy JSON</button>
+      <button type="button" class="btn btn-primary" id="btn-done-modal">Close</button>
+    </div>
+  </div>
+</div>
+
 <script type="text/javascript">
 (function() {
+  // =========================================================================
+  // DEVELOPER CONFIG: Add or edit columns here. Each "key" should match a
+  // property on each item in MOCK_SENSORS.
+  // type: "code" | "title" | "table" | "text" | "number"
+  // =========================================================================
+  const COLUMNS_CONFIG = [
+    { key: "number",             label: "Number",               defaultVisible: true,  type: "code" },
+    { key: "title",              label: "Title",                defaultVisible: true,  type: "title" },
+    { key: "table",              label: "Table",                defaultVisible: true,  type: "table" },
+    { key: "system",             label: "System",               defaultVisible: true,  type: "text" },
+    { key: "unit",               label: "Unit",                 defaultVisible: false, type: "code" },
+    { key: "operatingRangeHigh", label: "Operating Range High", defaultVisible: false, type: "number" },
+    { key: "operatingRangeLow",  label: "Operating Range Low",  defaultVisible: false, type: "number" }
+  ];
+
   // Easy-to-edit quick filter chips: { label: "Button Text", query: "Search expression" }
   const QUICK_FILTERS = [
     { label: "Pump + Primary", query: "pump AND primary" },
@@ -355,36 +515,256 @@
   ];
 
   const MOCK_SENSORS = [
-    { number: "SNS-1001", title: "Main Coolant Outlet Temp", table: "Table_AN", system: "Primary Cooling Loop" },
-    { number: "SNS-1002", title: "Feed Pump Discharge Pressure", table: "Table_AN", system: "Primary Cooling Loop" },
-    { number: "SNS-1003", title: "Feed Pump Run Status", table: "Table_DI", system: "Primary Cooling Loop" },
-    { number: "SNS-1004", title: "Auxiliary Valve Interlock", table: "Table_DI", system: "Safety & Trip Logic" },
-    { number: "SNS-2010", title: "Bearing 1 Drive-End Vibration", table: "Table_AN", system: "Turbine & Rotating Plant" },
-    { number: "SNS-2011", title: "Bearing 2 Non-Drive-End Vibration", table: "Table_AN", system: "Turbine & Rotating Plant" },
-    { number: "SNS-2012", title: "Lube Oil Low Pressure Trip", table: "Table_DI", system: "Turbine & Rotating Plant" },
-    { number: "SNS-2015", title: "Shaft Speed Encoder Pulse", table: "Table_DI", system: "Turbine & Rotating Plant" },
-    { number: "SNS-3001", title: "Busbar A Phase Voltage", table: "Table_AN", system: "Electrical Distribution" },
-    { number: "SNS-3002", title: "Transformer Winding Temp", table: "Table_AN", system: "Electrical Distribution" },
-    { number: "SNS-3003", title: "Main Breaker Closed State", table: "Table_DI", system: "Electrical Distribution" },
-    { number: "SNS-4008", title: "Differential Pressure Across Filter", table: "Table_AN", system: "Hydraulic & Filtration" },
-    { number: "SNS-4009", title: "Filter Clog Warning Flag", table: "Table_DI", system: "Hydraulic & Filtration" },
-    { number: "SNS-5020", title: "Exhaust Gas Manifold Temp", table: "Table_AN", system: "Thermal & Exhaust" }
+    {
+      number: "SNS-1001",
+      title: "Main Coolant Outlet Temp",
+      table: "Table_AN",
+      system: "Primary Cooling Loop",
+      unit: "°C",
+      operatingRangeHigh: 95.0,
+      operatingRangeLow: 45.0,
+      description: "Measures coolant temperature leaving the main heat exchanger.",
+      notes: "Calibrated annually during scheduled outage."
+    },
+    {
+      number: "SNS-1002",
+      title: "Feed Pump Discharge Pressure",
+      table: "Table_AN",
+      system: "Primary Cooling Loop",
+      unit: "bar",
+      operatingRangeHigh: 18.5,
+      operatingRangeLow: 4.0,
+      description: "Pressure transmitter downstream of primary feed pump A/B manifold.",
+      notes: "Drops near 0 bar when pump is isolated."
+    },
+    {
+      number: "SNS-1003",
+      title: "Feed Pump Run Status",
+      table: "Table_DI",
+      system: "Primary Cooling Loop",
+      unit: "bool (0/1)",
+      operatingRangeHigh: 1,
+      operatingRangeLow: 0,
+      description: "Digital contactor feedback indicating active motor drive state.",
+      notes: "1 = Running, 0 = Stopped/Standby."
+    },
+    {
+      number: "SNS-1004",
+      title: "Auxiliary Valve Interlock",
+      table: "Table_DI",
+      system: "Safety & Trip Logic",
+      unit: "bool (0/1)",
+      operatingRangeHigh: 1,
+      operatingRangeLow: 0,
+      description: "Hardware interlock permissive status for bypass valve.",
+      notes: "0 triggers alarm state in safety PLC."
+    },
+    {
+      number: "SNS-2010",
+      title: "Bearing 1 Drive-End Vibration",
+      table: "Table_AN",
+      system: "Turbine & Rotating Plant",
+      unit: "mm/s RMS",
+      operatingRangeHigh: 7.1,
+      operatingRangeLow: 0.0,
+      description: "Accelerometer RMS velocity reading on turbine drive-end bearing housing.",
+      notes: "High-high trip threshold set above operating range."
+    },
+    {
+      number: "SNS-2011",
+      title: "Bearing 2 Non-Drive-End Vibration",
+      table: "Table_AN",
+      system: "Turbine & Rotating Plant",
+      unit: "mm/s RMS",
+      operatingRangeHigh: 7.1,
+      operatingRangeLow: 0.0,
+      description: "Accelerometer RMS velocity reading on non-drive-end bearing housing.",
+      notes: "Correlate with shaft speed during ramp-up."
+    },
+    {
+      number: "SNS-2012",
+      title: "Lube Oil Low Pressure Trip",
+      table: "Table_DI",
+      system: "Turbine & Rotating Plant",
+      unit: "bool (0/1)",
+      operatingRangeHigh: 1,
+      operatingRangeLow: 0,
+      description: "Discrete trip switch on main lubrication oil header.",
+      notes: "1 = Healthy pressure, 0 = Trip asserted."
+    },
+    {
+      number: "SNS-2015",
+      title: "Shaft Speed Encoder Pulse",
+      table: "Table_DI",
+      system: "Turbine & Rotating Plant",
+      unit: "Hz",
+      operatingRangeHigh: 600,
+      operatingRangeLow: 0,
+      description: "Pulse train from magnetic pickup used to derive RPM.",
+      notes: "Requires minimum edge count for stable low-speed reads."
+    },
+    {
+      number: "SNS-3001",
+      title: "Busbar A Phase Voltage",
+      table: "Table_AN",
+      system: "Electrical Distribution",
+      unit: "kV",
+      operatingRangeHigh: 11.5,
+      operatingRangeLow: 10.5,
+      description: "Line-to-line RMS voltage on switchgear Busbar A.",
+      notes: "Nominal 11.0 kV bus."
+    },
+    {
+      number: "SNS-3002",
+      title: "Transformer Winding Temp",
+      table: "Table_AN",
+      system: "Electrical Distribution",
+      unit: "°C",
+      operatingRangeHigh: 105.0,
+      operatingRangeLow: 20.0,
+      description: "Calculated hot-spot winding temperature for step-down transformer T1.",
+      notes: "Fans stage on at 75 °C."
+    },
+    {
+      number: "SNS-3003",
+      title: "Main Breaker Closed State",
+      table: "Table_DI",
+      system: "Electrical Distribution",
+      unit: "bool (0/1)",
+      operatingRangeHigh: 1,
+      operatingRangeLow: 0,
+      description: "Auxiliary contact state for main incomer circuit breaker.",
+      notes: "1 = Closed, 0 = Open."
+    },
+    {
+      number: "SNS-4008",
+      title: "Differential Pressure Across Filter",
+      table: "Table_AN",
+      system: "Hydraulic & Filtration",
+      unit: "bar",
+      operatingRangeHigh: 2.5,
+      operatingRangeLow: 0.05,
+      description: "Delta-P across duplex hydraulic return filter element.",
+      notes: "Rises steadily as filter media loads with particulates."
+    },
+    {
+      number: "SNS-4009",
+      title: "Filter Clog Warning Flag",
+      table: "Table_DI",
+      system: "Hydraulic & Filtration",
+      unit: "bool (0/1)",
+      operatingRangeHigh: 1,
+      operatingRangeLow: 0,
+      description: "Differential switch indicator signalling filter replacement needed.",
+      notes: "1 = Clogged warning active."
+    },
+    {
+      number: "SNS-5020",
+      title: "Exhaust Gas Manifold Temp",
+      table: "Table_AN",
+      system: "Thermal & Exhaust",
+      unit: "°C",
+      operatingRangeHigh: 480.0,
+      operatingRangeLow: 120.0,
+      description: "Thermocouple array average on exhaust collector manifold.",
+      notes: "Useful indicator of combustion balance and load."
+    }
   ];
 
-  let sortCol = "number";
+  // Track column visibility by key
+  const visibleMap = {};
+  COLUMNS_CONFIG.forEach(col => {
+    visibleMap[col.key] = Boolean(col.defaultVisible);
+  });
+
+  let sortCol = COLUMNS_CONFIG[0].key;
   let sortAsc = true;
+  let activeModalSensor = null;
 
   const searchInput = document.getElementById("sensor-search");
   const clearBtn = document.getElementById("btn-clear");
+  const colPickerBtn = document.getElementById("btn-col-picker");
+  const colPopover = document.getElementById("col-popover");
+  const colOptionsList = document.getElementById("col-options-list");
+  const resetColsBtn = document.getElementById("btn-reset-cols");
   const chipsRow = document.getElementById("chips-row");
+  const headRow = document.getElementById("table-head-row");
   const tbody = document.getElementById("sensor-tbody");
   const countBadge = document.getElementById("result-count");
   const feedbackEl = document.getElementById("query-feedback");
+  const visibleColCountEl = document.getElementById("visible-col-count");
+  const totalColCountEl = document.getElementById("total-col-count");
+
+  const modalBackdrop = document.getElementById("detail-modal");
+  const modalTitle = document.getElementById("modal-title");
+  const modalSubtitle = document.getElementById("modal-subtitle");
+  const modalFields = document.getElementById("modal-fields");
+  const closeModalBtn = document.getElementById("btn-close-modal");
+  const doneModalBtn = document.getElementById("btn-done-modal");
+  const copyJsonBtn = document.getElementById("btn-copy-json");
+
+  function getVisibleColumns() {
+    return COLUMNS_CONFIG.filter(col => visibleMap[col.key]);
+  }
+
+  function renderColumnPicker() {
+    const visibleCols = getVisibleColumns();
+    visibleColCountEl.textContent = visibleCols.length;
+    totalColCountEl.textContent = COLUMNS_CONFIG.length;
+
+    colOptionsList.innerHTML = "";
+    COLUMNS_CONFIG.forEach(col => {
+      const label = document.createElement("label");
+      label.className = "col-option";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = Boolean(visibleMap[col.key]);
+      // Prevent hiding the very last visible column
+      checkbox.disabled = checkbox.checked && visibleCols.length === 1;
+
+      checkbox.addEventListener("change", () => {
+        visibleMap[col.key] = checkbox.checked;
+        if (!getVisibleColumns().some(c => c.key === sortCol)) {
+          sortCol = getVisibleColumns()[0].key;
+          sortAsc = true;
+        }
+        render();
+      });
+
+      const span = document.createElement("span");
+      span.textContent = col.label;
+
+      label.appendChild(checkbox);
+      label.appendChild(span);
+      colOptionsList.appendChild(label);
+    });
+  }
+
+  function renderTableHeader() {
+    const cols = getVisibleColumns();
+    headRow.innerHTML = cols.map(col => {
+      const indicator = sortCol === col.key ? (sortAsc ? " &#9650;" : " &#9660;") : " &#8597;";
+      return `<th data-col="${col.key}">${col.label}${indicator}</th>`;
+    }).join("");
+
+    headRow.querySelectorAll("th[data-col]").forEach(th => {
+      th.addEventListener("click", () => {
+        const colKey = th.dataset.col;
+        if (sortCol === colKey) {
+          sortAsc = !sortAsc;
+        } else {
+          sortCol = colKey;
+          sortAsc = true;
+        }
+        render();
+      });
+    });
+  }
 
   function renderChips() {
     const currentQuery = searchInput.value.trim();
-    const existingButtons = chipsRow.querySelectorAll(".chip-btn");
-    existingButtons.forEach(btn => btn.remove());
+    chipsRow.querySelectorAll(".chip-btn").forEach(btn => btn.remove());
 
     QUICK_FILTERS.forEach(item => {
       const btn = document.createElement("button");
@@ -401,11 +781,15 @@
     });
   }
 
+  // Search across all configured columns plus description/notes if present
   function rowHaystack(row) {
-    return `${row.number} ${row.title} ${row.table} ${row.system}`.toLowerCase();
+    const keys = [...COLUMNS_CONFIG.map(c => c.key), "description", "notes"];
+    return keys
+      .map(k => (row[k] !== undefined && row[k] !== null ? String(row[k]) : ""))
+      .join(" ")
+      .toLowerCase();
   }
 
-  // Tokenizes query into LPAREN, RPAREN, AND, OR, TERM
   function tokenizeQuery(expr) {
     const tokens = [];
     const regex = /\s*(\(|\)|"[^"]*"|[^\s()]+)\s*/g;
@@ -433,7 +817,6 @@
     return tokens;
   }
 
-  // Inserts implicit AND between adjacent operands/groups (e.g. "pump primary" or "(a) (b)")
   function insertImplicitAnds(tokens) {
     const out = [];
     const isOperandStart = (t) => t && (t.type === "TERM" || t.type === "LPAREN");
@@ -449,7 +832,6 @@
     return out;
   }
 
-  // Recursive-descent parser: Expr -> OrExpr; OrExpr -> AndExpr (OR AndExpr)*; AndExpr -> Primary (AND Primary)*
   function compilePredicate(rawQuery) {
     const trimmed = rawQuery.trim();
     if (!trimmed) {
@@ -517,7 +899,6 @@
       syntaxError = true;
     }
 
-    // If user is mid-expression (e.g. "pump AND"), match all terms present with OR so results stay helpful
     if (syntaxError) {
       const terms = rawTokens.filter(t => t.type === "TERM").map(t => t.value);
       return {
@@ -530,48 +911,136 @@
     return { fn: predicate, fallback: false, message: "" };
   }
 
+  function compareValues(aVal, bVal, type) {
+    if (type === "number") {
+      const nA = Number(aVal);
+      const nB = Number(bVal);
+      if (!Number.isNaN(nA) && !Number.isNaN(nB)) {
+        return nA - nB;
+      }
+    }
+    const sA = String(aVal ?? "").toLowerCase();
+    const sB = String(bVal ?? "").toLowerCase();
+    if (sA < sB) return -1;
+    if (sA > sB) return 1;
+    return 0;
+  }
+
   function getFilteredAndSorted() {
     const { fn, fallback, message } = compilePredicate(searchInput.value);
     feedbackEl.textContent = message;
     feedbackEl.classList.toggle("fallback", fallback);
 
+    const colDef = COLUMNS_CONFIG.find(c => c.key === sortCol) || COLUMNS_CONFIG[0];
     const filtered = MOCK_SENSORS.filter(row => fn(rowHaystack(row)));
 
     filtered.sort((a, b) => {
-      const valA = a[sortCol].toLowerCase();
-      const valB = b[sortCol].toLowerCase();
-      if (valA < valB) return sortAsc ? -1 : 1;
-      if (valA > valB) return sortAsc ? 1 : -1;
-      return 0;
+      const cmp = compareValues(a[sortCol], b[sortCol], colDef.type);
+      return sortAsc ? cmp : -cmp;
     });
 
     return filtered;
   }
 
-  function renderTableBadge(tableName) {
-    const cls = tableName === "Table_AN" ? "tag-an" : "tag-di";
-    return `<span class="table-tag ${cls}">${tableName}</span>`;
+  function formatCell(row, col) {
+    const val = row[col.key];
+    if (val === undefined || val === null || val === "") {
+      return `<span style="color: var(--text-muted);">&mdash;</span>`;
+    }
+    if (col.type === "table") {
+      const cls = String(val) === "Table_AN" ? "tag-an" : "tag-di";
+      return `<span class="table-tag ${cls}">${val}</span>`;
+    }
+    if (col.type === "code" || col.type === "number") {
+      return `<span class="num">${val}</span>`;
+    }
+    if (col.type === "title") {
+      return `<strong>${val}</strong>`;
+    }
+    return String(val);
+  }
+
+  function openModal(sensor) {
+    activeModalSensor = sensor;
+    modalTitle.textContent = `${sensor.number} — ${sensor.title}`;
+    modalSubtitle.textContent = `${sensor.system} • ${sensor.table}`;
+
+    // Render all keys present on the sensor object cleanly
+    const orderedKeys = [
+      ...COLUMNS_CONFIG.map(c => c.key),
+      ...Object.keys(sensor).filter(k => !COLUMNS_CONFIG.some(c => c.key === k))
+    ];
+
+    modalFields.innerHTML = orderedKeys.map(key => {
+      const colCfg = COLUMNS_CONFIG.find(c => c.key === key);
+      const label = colCfg
+        ? colCfg.label
+        : key.replace(/([A-Z])/g, " $1").replace(/^./, s => s.toUpperCase());
+      const rawVal = sensor[key];
+      const displayVal = rawVal === undefined || rawVal === null || rawVal === "" ? "—" : String(rawVal);
+
+      return `
+        <div class="detail-box">
+          <div class="detail-label">${label}</div>
+          <div class="detail-value">${displayVal}</div>
+        </div>
+      `;
+    }).join("");
+
+    modalBackdrop.classList.add("open");
+  }
+
+  function closeModal() {
+    modalBackdrop.classList.remove("open");
+    activeModalSensor = null;
   }
 
   function render() {
+    renderColumnPicker();
+    renderTableHeader();
     renderChips();
+
+    const cols = getVisibleColumns();
     const rows = getFilteredAndSorted();
     countBadge.textContent = `${rows.length} of ${MOCK_SENSORS.length} sensors`;
 
     if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No sensors match your search expression.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="${cols.length}" class="empty-state">No sensors match your search expression.</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = rows.map(row => `
-      <tr>
-        <td class="num">${row.number}</td>
-        <td><strong>${row.title}</strong></td>
-        <td>${renderTableBadge(row.table)}</td>
-        <td>${row.system}</td>
-      </tr>
-    `).join("");
+    tbody.innerHTML = "";
+    rows.forEach(row => {
+      const tr = document.createElement("tr");
+      tr.title = "Click to view full sensor details";
+      tr.innerHTML = cols.map(col => `<td>${formatCell(row, col)}</td>`).join("");
+      tr.addEventListener("click", () => openModal(row));
+      tbody.appendChild(tr);
+    });
   }
+
+  // Column popover toggles
+  colPickerBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    colPopover.classList.toggle("open");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!colPopover.contains(e.target) && e.target !== colPickerBtn) {
+      colPopover.classList.remove("open");
+    }
+  });
+
+  resetColsBtn.addEventListener("click", () => {
+    COLUMNS_CONFIG.forEach(col => {
+      visibleMap[col.key] = Boolean(col.defaultVisible);
+    });
+    if (!visibleMap[sortCol]) {
+      sortCol = getVisibleColumns()[0].key;
+      sortAsc = true;
+    }
+    render();
+  });
 
   searchInput.addEventListener("input", render);
 
@@ -581,16 +1050,23 @@
     searchInput.focus();
   });
 
-  document.querySelectorAll("th[data-col]").forEach(th => {
-    th.addEventListener("click", () => {
-      const col = th.dataset.col;
-      if (sortCol === col) {
-        sortAsc = !sortAsc;
-      } else {
-        sortCol = col;
-        sortAsc = true;
-      }
-      render();
+  // Modal events
+  closeModalBtn.addEventListener("click", closeModal);
+  doneModalBtn.addEventListener("click", closeModal);
+  modalBackdrop.addEventListener("click", (e) => {
+    if (e.target === modalBackdrop) closeModal();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && modalBackdrop.classList.contains("open")) {
+      closeModal();
+    }
+  });
+
+  copyJsonBtn.addEventListener("click", () => {
+    if (!activeModalSensor) return;
+    navigator.clipboard.writeText(JSON.stringify(activeModalSensor, null, 2)).then(() => {
+      copyJsonBtn.textContent = "Copied!";
+      setTimeout(() => { copyJsonBtn.textContent = "Copy JSON"; }, 1400);
     });
   });
 
